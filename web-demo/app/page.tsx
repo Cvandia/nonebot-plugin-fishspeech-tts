@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { DEMO_MODEL, LEGACY_FREE_MODEL, buildPluginConfig } from "../lib/model-config.mjs";
 import { ArrowUp, AudioLines, Check, Download, ExternalLink, KeyRound, MessageCircle, Plus, Settings2, ShieldCheck, Square, Volume2, X } from "lucide-react";
 
 type Chat = { id: number; role: "user" | "bot"; text: string; audio?: string; voice?: string; seconds?: string; error?: boolean };
@@ -18,7 +19,7 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [settings, setSettings] = useState(false);
   const [notice, setNotice] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<typeof DEMO_MODEL | typeof LEGACY_FREE_MODEL | null>(null);
   const abort = useRef<AbortController | null>(null);
   const urls = useRef<string[]>([]);
   const bottom = useRef<HTMLDivElement>(null);
@@ -52,9 +53,9 @@ export default function Home() {
       if (!cancelled) setDraft(command);
     } finally { setBusy(false); abort.current = null; }
   }
-  async function copyConfig() {
-    const value = `TTS_IS_ONLINE=true\nONLINE_MODEL=s2.1-pro-free\nONLINE_API_URL=https://api.fish.audio\nONLINE_REFERENCE_IDS='${JSON.stringify({ [voiceName]: referenceId })}'\n# ONLINE_AUTHORIZATION=填写你的密钥`;
-    try { await navigator.clipboard.writeText(value); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  async function copyConfig(model: typeof DEMO_MODEL | typeof LEGACY_FREE_MODEL) {
+    const value = buildPluginConfig(model, voiceName, referenceId);
+    try { await navigator.clipboard.writeText(value); setCopied(model); setTimeout(() => setCopied(null), 1800); }
     catch { setNotice("浏览器未允许复制，请参阅仓库配置文档。"); }
   }
   return <div className="shell">
@@ -73,7 +74,7 @@ export default function Home() {
         <div className="messages" aria-live="polite" aria-relevant="additions">
           {messages.map(m => <article key={m.id} className={`message ${m.role} ${m.error ? "error" : ""}`}>
             {m.role === "bot" && <div className="avatar">{(m.voice || voiceName || "音").slice(0, 1)}</div>}
-            <div className="message-content"><div className="message-author">{m.role === "bot" ? m.voice || voiceName : "你"}</div><div className="bubble">{m.audio ? <><div className="voice-label"><Volume2 size={16}/><span>给你的一条语音</span><span className="audio-type">MP3</span></div><audio controls preload="metadata" src={m.audio} aria-label={`${m.voice}生成的语音`}/><div className="audio-bottom"><span>生成用时 {m.seconds} 秒</span><a href={m.audio} download={`fishspeech-${m.id}.mp3`}><Download size={13}/>下载</a></div></> : <p>{m.text}</p>}</div>{m.audio && <div className="under-bubble"><ShieldCheck size={12}/>s2.1-pro-free · 免费模型</div>}</div>
+            <div className="message-content"><div className="message-author">{m.role === "bot" ? m.voice || voiceName : "你"}</div><div className="bubble">{m.audio ? <><div className="voice-label"><Volume2 size={16}/><span>给你的一条语音</span><span className="audio-type">MP3</span></div><audio controls preload="metadata" src={m.audio} aria-label={`${m.voice}生成的语音`}/><div className="audio-bottom"><span>生成用时 {m.seconds} 秒</span><a href={m.audio} download={`fishspeech-${m.id}.mp3`}><Download size={13}/>下载</a></div></> : <p>{m.text}</p>}</div>{m.audio && <div className="under-bubble"><ShieldCheck size={12}/>{DEMO_MODEL} · 免费模型</div>}</div>
             {m.role === "user" && <div className="user-avatar">你</div>}
           </article>)}
           {busy && <article className="message bot"><div className="avatar">{(voiceName || "音").slice(0, 1)}</div><div className="message-content"><div className="message-author">正在合成</div><div className="bubble typing"><i/><i/><i/><span>把文字变成声音…</span></div></div></article>}
@@ -90,9 +91,11 @@ export default function Home() {
     <aside className={`settings ${settings ? "open" : ""}`}><div className="settings-heading"><Settings2 size={16}/><h2>体验设置</h2><button className="icon-button close-settings" aria-label="关闭设置" onClick={() => setSettings(false)}><X size={18}/></button></div>
       <div className="settings-section"><h3><KeyRound size={15}/>连接你的声音</h3><label htmlFor="api-key">Fish Audio API 密钥</label><input id="api-key" type="password" autoComplete="off" spellCheck={false} value={key} onChange={e => { setKey(e.target.value); setNotice(""); }} placeholder="粘贴你的 API Key"/><p className="field-help">仅用于本次调用，不写入浏览器存储。经本站代理发送至 Fish Audio。</p><a className="text-link" href="https://fish.audio/app/api-keys" target="_blank" rel="noreferrer">获取 API 密钥 <ExternalLink size={12}/></a>{key && <button className="clear-key" onClick={() => setKey("")}>清除密钥</button>}</div>
       <div className="settings-section"><h3><Volume2 size={16}/>角色音色</h3><label htmlFor="voice-name">角色名称</label><input id="voice-name" value={voiceName} maxLength={60} disabled={busy} onChange={e => { setVoiceName(e.target.value); setReferenceId(""); }} placeholder="例如：可莉"/><label htmlFor="reference-id">音色 ID <span className="optional">可选</span></label><input id="reference-id" value={referenceId} disabled={busy} onChange={e => setReferenceId(e.target.value)} placeholder="留空时按角色名称查找"/><p className="field-help">默认使用已测试的可莉音色。更换角色后留空 ID，可按名称自动查找。</p><button className="preset-voice" disabled={busy} onClick={() => { setVoiceName("可莉"); setReferenceId("626bb6d3f3364c9cbc3aa6a67300a664"); }}>恢复可莉音色</button></div>
-      <div className="model-card"><div><i/>S2.1 Pro Free<span>FREE</span></div><p>固定免费模型，无付费模型回退。可用期限与限流以官方政策为准。</p></div>
+      <div className="model-card"><div><i/>S3 Pro Free<span>FREE</span></div><p>固定 S3 免费模型，无付费模型回退。可用期限、配额与限流以官方政策为准。</p></div>
       <details className="tips"><summary>语气标签怎么用？</summary><p>放在要演绎的文字之前：</p><code>[happy] 今天真开心！</code><code>[whispering] 这是个秘密。</code><p>中文描述也可以，建议每句使用一个主要语气。</p></details>
-      <button className="config-copy" onClick={() => void copyConfig()}>{copied ? <Check size={14}/> : <Download size={14}/>} {copied ? "已复制（不含密钥）" : "复制对应插件配置"}</button>
+      <button className="config-copy" onClick={() => void copyConfig(DEMO_MODEL)}>{copied === DEMO_MODEL ? <Check size={14}/> : <Download size={14}/>} {copied === DEMO_MODEL ? "已复制 S3（不含密钥）" : "复制 S3 免费配置（需支持 S3 的插件）"}</button>
+      <button className="config-copy" onClick={() => void copyConfig(LEGACY_FREE_MODEL)}>{copied === LEGACY_FREE_MODEL ? <Check size={14}/> : <Download size={14}/>} {copied === LEGACY_FREE_MODEL ? "已复制旧版（不含密钥）" : "复制旧版免费配置（兼容 0.4.2）"}</button>
+      <p className="field-help">已发布的 0.4.2 不支持 S3；旧版配置使用仍可用的旧免费模型，合成效果可能与本页不同。</p>
       <p className="settings-footnote">本页体验插件的语音接口与指令格式；完整 NoneBot 响应需在机器人中使用。</p>
     </aside>
   </div>;

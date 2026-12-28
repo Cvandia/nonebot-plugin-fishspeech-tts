@@ -16,9 +16,9 @@ class Config(BaseModel):
     # 区分配置
     online_api_url: str = "https://api.fish.audio"
     online_authorization: str | None = None
-    online_model: Literal["s1", "s2-pro", "s2.1-pro", "s2.1-pro-free", "drama-3"] = (
-        "s2.1-pro"
-    )
+    online_model: Literal[
+        "s1", "s2-pro", "s2.1-pro", "s2.1-pro-free", "s3-pro", "s3-pro-free", "drama-3"
+    ] = "s2.1-pro"
     online_language: str | None = Field(
         default=None, max_length=35, pattern=r"^[A-Za-z0-9_-]*$"
     )
