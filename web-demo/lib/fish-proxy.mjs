@@ -1,4 +1,5 @@
-export const MODEL = "s2.1-pro-free";
+import { DEMO_MODEL } from "./model-config.mjs";
+export const MODEL = DEMO_MODEL;
 const API = "https://api.fish.audio";
 const MAX_AUDIO = 12 * 1024 * 1024;
 const errors = { 400: "请求参数无效，请检查音色及文本。", 401: "API 密钥无效或已失效，请重新填写。", 402: "账户或当前免费模型不可用，请检查 Fish Audio 账户。", 403: "API 密钥没有访问权限。", 404: "音色或 API 不存在，请检查音色 ID。", 422: "API 参数校验失败，请检查文本和音色。", 429: "请求频率或并发超限，请稍后重试。", 503: "免费合成服务暂时繁忙，请稍后重试。" };

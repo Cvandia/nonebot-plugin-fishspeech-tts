@@ -21,6 +21,7 @@ dependencies = [
     "nonebot2>=2.2.0",
     "pydantic>=2.0,<3",
     "nonebot-plugin-alconna>=0.62.1",
+    "arclet-alconna>=1.8.44,<2",
 ]
 requires-python = "<4.0,>=3.10"
 readme = "README.md"

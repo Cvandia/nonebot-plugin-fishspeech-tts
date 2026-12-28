@@ -19,4 +19,11 @@ async def check_files():
         if not config.online_authorization or config.online_authorization == "xxxxx":
             logger.warning("请配置 online_authorization 后使用在线语音合成")
         if config.online_model == "s1":
-            logger.warning("S1 将于 2026-12-31 退役，建议迁移到 s2.1-pro")
+            logger.warning(
+                "S1 于 2026-12-31 退役，后续由服务端路由至付费 s3-pro；"
+                "请按需显式选择 s3-pro 或 s3-pro-free"
+            )
+        elif config.online_model == "s2.1-pro-free":
+            logger.info(
+                "旧免费模型仍按原 ID 请求；如需 S3 免费模型，请显式配置 s3-pro-free"
+            )

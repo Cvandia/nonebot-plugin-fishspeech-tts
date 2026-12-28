@@ -7,6 +7,7 @@ from decimal import Decimal
 import httpx
 import ormsgpack
 import pytest
+from pydantic import ValidationError
 
 from nonebot_plugin_fishspeech_tts import fish_audio_api, fish_speech_api
 from nonebot_plugin_fishspeech_tts.config import Config, config
@@ -63,11 +64,14 @@ def mock_api(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "model", ["s1", "s2-pro", "s2.1-pro", "s2.1-pro-free", "drama-3"]
+    "model",
+    ["s1", "s2-pro", "s2.1-pro", "s2.1-pro-free", "s3-pro", "s3-pro-free", "drama-3"],
 )
 @pytest.mark.parametrize("streaming", [False, True])
 async def test_cloud_json_model_and_language(mock_api, monkeypatch, model, streaming):
-    monkeypatch.setattr(config, "online_model", model)
+    validated = Config(online_model=model)
+    assert validated.online_model == model
+    monkeypatch.setattr(config, "online_model", validated.online_model)
     monkeypatch.setattr(config, "online_language", "zh-CN")
     monkeypatch.setattr(config, "online_reference_ids", {"角色": "voice-id"})
     monkeypatch.setattr(config, "tts_is_stream", streaming)
@@ -92,6 +96,26 @@ async def test_cloud_json_model_and_language(mock_api, monkeypatch, model, strea
     assert "max_new_tokens" not in payload
     assert "temperature" not in payload
     assert "single_chunk" not in payload
+
+
+@pytest.mark.parametrize("model", ["s2.1-pro-free", "s3-pro-free"])
+@pytest.mark.parametrize("status", [402, 429, 503])
+async def test_free_model_errors_do_not_retry_with_paid_model(
+    mock_api, monkeypatch, model, status
+):
+    monkeypatch.setattr(config, "online_model", Config(online_model=model).online_model)
+    requests = mock_api(lambda _: httpx.Response(status, json={"message": "error"}))
+    with pytest.raises(APIException):
+        await FishAudioAPI.generate_tts(
+            ServeTTSRequest(text="免费模型错误测试", reference_id="voice-id")
+        )
+    assert len(requests) == 1
+    assert requests[0].headers["model"] == model
+
+
+def test_rejects_unknown_online_model():
+    with pytest.raises(ValidationError):
+        Config(online_model="s3-pro-fre")
 
 
 async def test_msgpack_reference_and_concurrent_json(mock_api):
@@ -261,6 +285,7 @@ async def test_invalid_json_response(mock_api, content):
 
 def test_defaults_and_server_specific_fields():
     defaults = Config()
+    assert defaults.online_model == "s2.1-pro"
     assert defaults.online_api_url == "https://api.fish.audio"
     assert defaults.offline_api_url == "http://127.0.0.1:8080"
     request = ServeTTSRequest(text="测试", language="zh-CN", max_new_tokens=800)

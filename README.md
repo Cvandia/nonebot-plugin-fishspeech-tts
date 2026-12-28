@@ -119,13 +119,13 @@ ___
 | :-------------: | :---: | :----: | :---------------------: | :----------------------: |
 | offline_api_url |  str  |   是   | "http://127.0.0.1:8080" | 你的`fish-speech`api地址 |
 
-## 当前 API 兼容配置（2026-10-19）
+## 当前 API 兼容配置（2026-12-28）
 
 云端 TTS 仍调用 `POST /v1/tts`，音色 ID 与基础合成模型是两个不同概念。
 
 | 配置项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| online_model | str | `s2.1-pro` | `model` 请求头；支持 `s2.1-pro-free`、`s2-pro`、`drama-3` 和仍在迁移期的 `s1` |
+| online_model | str | `s2.1-pro` | `model` 请求头；支持 `s3-pro-free`、`s3-pro`、`s2.1-pro-free`、`s2-pro`、`drama-3` 和旧配置 `s1` |
 | online_language | str 或 None | None | 新增的 BCP-47 文本语言提示，如 `zh-CN`；影响数字等文本归一化，不改变音色或口音 |
 | online_reference_ids | dict[str, str] | `{}` | 角色名到云端音色 ID 的映射，优先于名称搜索；在 `online_model_first=True` 时使用 |
 | offline_authorization | str 或 None | None | 本地服务 `--api-key` 对应的 Bearer 密钥 |
@@ -145,9 +145,9 @@ ONLINE_REFERENCE_IDS={"角色名":"your-voice-model-id"}
 ```
 
 发送 `角色名说[轻声]你好`，方括号内的语气指令会保留并交给模型处理。
-如需免费开发模型，可将 `ONLINE_MODEL` 显式设为 `s2.1-pro-free`；是否可用及额度以官网为准。默认 `s2.1-pro` 使用账户的付费 API 额度。
+如需免费开发模型，在支持 S3 的插件版本中将 `ONLINE_MODEL` 显式设为 `s3-pro-free`；旧版 0.4.2 可继续使用 `s2.1-pro-free`（旧免费模型不自动升级，实际可用性与配额以官网为准）。默认 `s2.1-pro` 不变，仍使用付费 API 额度；插件不会在免费请求失败时重试付费模型。
 
-旧版 `speech-1.5`、`speech-1.6` 已退役；`s1` 将于 2026-12-31 退役。
+旧版 `speech-1.5`、`speech-1.6` 已退役；`s1` 于 2026-12-31 退役，届时由官方服务端路由至付费 `s3-pro`。请按需显式选择新模型；保留旧值仅为配置兼容。
 升级后默认官方域名变为 `api.fish.audio`、本地端口统一为 `8080`；原有部署若使用其他域名或端口，请保留显式配置。
 未设置 `tts_max_new_tokens` 时不再硬编码旧版 800 上限，已显式设置的数值继续生效。
 参考音频走 MessagePack，云端音色 ID 请求走 JSON。HTTP 鉴权、余额不足、限流等错误会作为文字提示返回。
@@ -160,7 +160,7 @@ ONLINE_REFERENCE_IDS={"角色名":"your-voice-model-id"}
 
 [打开语音体验站](https://fishspeech-chat-demo.arcane-krill-2332.chatgpt.site) · [网站源码与部署说明](web-demo/README.md)
 
-访客使用自己的 Fish Audio API 密钥，默认可莉音色，固定免费模型 `s2.1-pro-free`。像聊天一样发送文字或 `/可莉说[激情]你好呀`，接收可播放、可下载的语音。密钥不写入浏览器持久存储，刷新页面后清除；调用会经体验站代理转发到官方 API。
+访客使用自己的 Fish Audio API 密钥，默认可莉音色。本仓库体验站源码固定请求 `s3-pro-free`，不回退付费模型；已部署版本以实际页面显示为准。像聊天一样发送文字或 `/可莉说[激情]你好呀`，接收可播放、可下载的语音。密钥不写入浏览器持久存储，刷新页面后清除；调用经体验站代理转发到官方 API。复制配置时可选择 S3（需要支持 S3 的插件版本）或旧免费模型（兼容 0.4.2）。
 
 > [!note]
 > 请注意你的 `COMMAND_START` 以及上述配置项。

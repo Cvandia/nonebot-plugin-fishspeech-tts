@@ -96,18 +96,18 @@ If you want to use a [self-hosted](#self-hosted-api) or other [fish-speech](http
 |:----:|:----:|:----:|:---:|:----:|
 | offline_api_url | str | Yes | "http://127.0.0.1:8080" | Your `fish-speech` API address |
 
-## Current API compatibility (2026-10-19)
+## Current API compatibility (2026-12-28)
 
-- Cloud base URL: `https://api.fish.audio`. `POST /v1/tts` takes a `model` header; set `online_model` (default `s2.1-pro`) to `s2-pro`, `s2.1-pro-free`, `drama-3`, or the deprecated `s1` as needed. The default uses paid API credit; free-tier availability and limits are determined by Fish Audio.
+- Cloud base URL: `https://api.fish.audio`. `POST /v1/tts` takes a `model` header; supported IDs include `s3-pro-free`, `s3-pro`, `s2-pro`, `s2.1-pro-free`, `drama-3` and legacy `s1`. The existing paid default `s2.1-pro` is unchanged. Explicitly select `s3-pro-free` with an S3-compatible plugin, or keep `s2.1-pro-free` with release 0.4.2 while the old free tier is available. Free-tier quotas and access are determined by Fish Audio; errors do not trigger a paid-model retry.
 - `online_language` (optional, e.g. `zh-CN`) controls text normalization, not the voice or accent. Bracket directions in synthesis text are preserved.
 - `online_reference_ids={"Speaker":"voice-id"}` avoids title search when `online_model_first=True`. Reference voice IDs are different from base model names.
 - Cloud reference audio uses MessagePack; voice-ID requests use JSON. HTTP errors, invalid content types and empty responses cannot be sent as audio.
 - `offline_api_url` now defaults to `http://127.0.0.1:8080`. Set `offline_authorization` if the server uses `--api-key`; `offline_reference_ids` maps names to server-side saved references.
 - Local model weights are selected when starting the server. `offline_single_chunk=True` enables Drama 3 single-chunk generation. Leave it False for other models.
 - Omit `tts_max_new_tokens` to use server defaults; explicit existing values still apply. `tts_is_stream` requests local streaming WAV, but the plugin collects the complete response before sending a voice message.
-- `speech-1.5` and `speech-1.6` are retired; `s1` retires on December 31, 2026. Keep explicit URL/port settings for deployments using the old defaults.
+- `speech-1.5` and `speech-1.6` are retired. From December 31, 2026, the provider routes legacy `s1` requests to paid `s3-pro`. The plugin retains the old ID for configuration compatibility; choose the intended model explicitly. Keep explicit URL/port settings for deployments using the old defaults.
 
-Sources: [TTS API](https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech), [changelog](https://docs.fish.audio/developer-guide/getting-started/changelog), [local schema](https://github.com/fishaudio/fish-speech/blob/main/fish_speech/utils/schema.py).
+Sources: [TTS API](https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech), [changelog](https://docs.fish.audio/developer-guide/getting-started/changelog), [model deprecations](https://docs.fish.audio/developer-guide/models-pricing/deprecations), [local schema](https://github.com/fishaudio/fish-speech/blob/main/fish_speech/utils/schema.py).
 
 ## ⭐ Usage
 
